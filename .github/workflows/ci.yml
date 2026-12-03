@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  ci:
+    name: build / test / lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust (stable + rustfmt + clippy)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      - name: Format check (rustfmt)
+        run: cargo fmt --check
+
+      - name: Build (all targets, all features)
+        run: cargo build --all-targets --all-features
+
+      - name: Lint (clippy, deny warnings)
+        run: cargo clippy --all-targets --all-features -- -D warnings
+
+      # Test gate — doctests intentionally excluded. Pre-existing doctests in
+      # src/lib.rs and src/client.rs use a nonexistent crate name (`fapshi_sdk`),
+      # construct PaymentRequest with fields that do not exist, and call the live
+      # Fapshi API; they would make `cargo test --all-features` red. Tracked as a
+      # follow-up so this gate can be widened back to `--all-features`. The targets
+      # selected here (lib, bins, tests, examples) build and are green.
+      - name: Test (lib, bins, tests, examples — no doctests)
+        run: cargo test --all-features --lib --bins --tests --examples

@@ -6,7 +6,8 @@ use fapshi_rs::{
 use std::env;
 
 /// Example demonstrating how to use the Fapshi SDK for various API operations.
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Initialize the client in sandbox mode
     dotenv::dotenv().ok();
     let api_user = env::var("FAPSHI_API_USER").expect("FAPSHI_API_USER not set");
@@ -24,16 +25,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         external_id: Some("order123".to_string()),
     };
 
-    let payment_response = PaymentApi::create_payment(&client, &payment_request)?;
+    let payment_response = PaymentApi::create_payment(&client, &payment_request).await?;
     println!("\nPayment link: {}\n", payment_response.payment_link);
     println!("\nTransaction ID: {}\n", payment_response.transaction_id);
 
     // Get transaction Status by transaction ID
-    let transaction_status = TransactionApi::get_status(&client, &payment_response.transaction_id)?;
+    let transaction_status =
+        TransactionApi::get_status(&client, &payment_response.transaction_id).await?;
     println!("\nTransaction Status: {:?}\n", transaction_status);
 
     // Expire a transaction
-    TransactionApi::expire_transaction(&client, &payment_response.transaction_id)?;
+    TransactionApi::expire_transaction(&client, &payment_response.transaction_id).await?;
     println!(
         "\nTransaction {} expired\n",
         payment_response.transaction_id
@@ -50,7 +52,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         external_id: Some("order123".to_string()),
         message: Some("Direct payment test".to_string()),
     };
-    let direct_response = PaymentApi::initiate_direct_payment(&client, &direct_request)?;
+    let direct_response = PaymentApi::initiate_direct_payment(&client, &direct_request).await?;
     println!(
         "Direct Payment Transaction ID: {}",
         direct_response.transaction_id
@@ -58,11 +60,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Get transactions by user ID
     let user_transactions =
-        TransactionApi::get_transactions_by_user_id(&client, &transaction_status.user_id.unwrap())?;
+        TransactionApi::get_transactions_by_user_id(&client, &transaction_status.user_id.unwrap())
+            .await?;
     println!("User transactions: {:#?}", user_transactions);
 
     // Get service balance
-    let balance = BalanceApi::get_service_balance(&client)?;
+    let balance = BalanceApi::get_service_balance(&client).await?;
     println!("Service balance: {} {}", balance.balance, balance.currency);
 
     Ok(())
